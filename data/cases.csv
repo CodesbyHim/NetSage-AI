@@ -1,0 +1,171 @@
+case_id,issue_type,symptom,topology_note,show_outputs,expected_fault,osi_layer,concept,severity
+CASE-001,VLAN,PC in VLAN 20 cannot communicate with another PC that should be in VLAN 20.,PC1 and PC2 connect to SW1 on Fa0/1 and Fa0/2. Both access ports are intended for VLAN 20.,"show vlan brief
+
+VLAN Name Status Ports
+1 default active Fa0/1, Fa0/2
+10 USERS active
+20 SALES active Fa0/3
+
+show interfaces fa0/1 switchport
+Administrative Mode: static access
+Operational Mode: static access
+Access Mode VLAN: 1",Fa0/1 is assigned to the default VLAN instead of VLAN 20.,Layer 2,VLAN access-port assignment,High
+CASE-002,VLAN,Users in VLAN 30 lose connectivity when traffic crosses the switch trunk to SW2.,SW1 and SW2 are connected by Gi0/1. VLAN 30 exists on both switches and should traverse the trunk.,"show interfaces trunk
+
+Port      Mode   Status  Native vlan
+Gi0/1     on     trunking 1
+
+Port      Vlans allowed on trunk
+Gi0/1     10,20
+
+show vlan brief
+30  GUEST  active",VLAN 30 is missing from the trunk allowed-VLAN list.,Layer 2,802.1Q trunk allowed VLANs,High
+CASE-003,VLAN,A newly connected IP phone gets an IP address from the wrong VLAN.,SW1 Fa0/10 connects to an IP phone with a workstation behind it. Voice traffic should use VLAN 50.,"show interfaces fa0/10 switchport
+
+Administrative Mode: static access
+Operational Mode: static access
+Access Mode VLAN: 10
+Voice VLAN: none",The switchport has no voice VLAN configured for the IP phone.,Layer 2,Voice VLAN,Medium
+CASE-004,VLAN,"Devices in VLAN 40 cannot reach the configured default gateway, while devices in VLAN 10 can.",SW1 uplinks to R1 using a router-on-a-stick design. VLAN 40 should use subinterface Gi0/0.40.,"show ip interface brief
+GigabitEthernet0/0.10 192.168.10.1 up up
+GigabitEthernet0/0.40 192.168.40.1 up up
+
+show interfaces gi0/0.40
+Encapsulation ARPA
+IP address 192.168.40.1/24
+",The VLAN 40 router subinterface lacks 802.1Q encapsulation for VLAN 40.,Layer 2,Router-on-a-stick VLAN tagging,High
+CASE-005,Gateway,PC can communicate with devices on its local subnet but cannot reach remote networks.,PC1 is in 192.168.10.0/24. Default gateway should be 192.168.10.1.,"ipconfig /all
+IPv4 Address: 192.168.10.50
+Subnet Mask: 255.255.255.0
+Default Gateway: 192.168.10.254
+
+ping 192.168.10.1
+Request timed out.",The host is configured with an incorrect default gateway.,Layer 3,Default gateway configuration,High
+CASE-006,Gateway,"Two hosts on the same LAN can ping each other, but neither can reach the router.","Hosts use 10.10.20.0/24 and connect to SW1, which connects to R1 Gi0/0.","show ip interface brief
+Gi0/0 10.10.30.1 YES manual up up
+
+ipconfig
+PC1: 10.10.20.10/24
+Gateway: 10.10.20.1",The router interface is configured in a different subnet from the hosts.,Layer 3,Gateway subnet alignment,Critical
+CASE-007,Gateway,A workstation receives an IP from DHCP but cannot access any remote network.,DHCP scope serves 172.16.5.0/24. The gateway is intended to be 172.16.5.1.,"show ip dhcp binding
+172.16.5.20  0063.6973.1abc
+
+show running-config | section dhcp
+ip dhcp pool USERS
+ network 172.16.5.0 255.255.255.0
+ default-router 172.16.5.254",The DHCP pool advertises the wrong default gateway.,Layer 3,DHCP default-router option,High
+CASE-008,Gateway,"After moving a PC to a different subnet, it keeps the old gateway and cannot reach the new subnet.",PC moved from 192.168.1.0/24 to 192.168.2.0/24. New gateway is 192.168.2.1.,"ipconfig /all
+IPv4 Address: 192.168.2.20
+Subnet Mask: 255.255.255.0
+Default Gateway: 192.168.1.1",The host retained a stale default gateway from the previous subnet.,Layer 3,Host gateway configuration,Medium
+CASE-009,DHCP,Clients receive 169.254.x.x addresses instead of addresses from the corporate LAN.,DHCP server is R1. Client VLAN is 10. Network is 192.168.10.0/24.,"show ip dhcp pool
+Pool USERS : 192.168.10.0/24
+Utilization 0 percent
+
+show ip interface brief
+Gi0/1 192.168.20.1 up up",The DHCP server interface is on the wrong subnet; the client broadcast does not reach the configured pool without a relay.,Layer 3,DHCP scope and relay path,Critical
+CASE-010,DHCP,Only some clients receive DHCP addresses; new clients fail while older leases remain active.,DHCP scope is 192.168.10.0/24 with default gateway 192.168.10.1.,"show ip dhcp pool USERS
+Network 192.168.10.0/24
+Total addresses 254
+Leased addresses 254
+Excluded addresses 0",The DHCP address pool is exhausted.,Layer 3,DHCP address exhaustion,High
+CASE-011,DHCP,Clients receive an IP address and gateway but cannot resolve hostnames.,DHCP server should provide DNS server 192.168.10.53 to clients.,"show running-config | section dhcp
+ip dhcp pool USERS
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 192.168.10.99",The DHCP pool advertises an incorrect DNS server address.,Layer 7,DHCP DNS option,Medium
+CASE-012,DHCP,A client in VLAN 20 never receives a DHCP address from the central server in VLAN 10.,R1 routes between VLAN 20 and the DHCP server. Gi0/0.20 is the client gateway.,"show running-config interface gi0/0.20
+interface Gi0/0.20
+ip address 192.168.20.1 255.255.255.0
+
+show running-config interface gi0/0.20
+! no ip helper-address configured",The DHCP relay (ip helper-address) is missing on the client VLAN interface.,Layer 3,DHCP relay,High
+CASE-013,DNS,Users can ping 8.8.8.8 but cannot open example.com.,Internet connectivity is working through the edge router. DNS should be provided by 192.168.10.53.,"nslookup example.com
+DNS request timed out.
+Server: UnKnown
+Address: 192.168.10.99
+
+ping 8.8.8.8
+Reply from 8.8.8.8",The client is configured to use an unreachable or incorrect DNS server.,Layer 7,DNS server configuration,High
+CASE-014,DNS,"Internal hostname resolution fails, but public DNS names resolve correctly.",Internal DNS server 10.0.0.53 hosts company.local records. Public DNS is 8.8.8.8.,"nslookup fileserver.company.local 8.8.8.8
+*** 8.8.8.8 can't find fileserver.company.local: NXDOMAIN",The client is querying a public DNS server that does not contain the internal zone.,Layer 7,Internal DNS resolution,Medium
+CASE-015,DNS,DNS queries from clients fail after a firewall policy change.,Clients use DNS server 10.10.10.53 over UDP/TCP port 53.,"show access-lists
+Extended IP access list OUTSIDE-IN
+10 deny udp any host 10.10.10.53 eq domain
+20 permit ip any any",An ACL explicitly blocks DNS traffic to the DNS server.,Layer 4,DNS over UDP/TCP and ACLs,High
+CASE-016,Routing,Users can reach local networks but cannot reach the 10.20.30.0/24 server network.,R1 connects users to R2 over 10.0.0.0/30. Server LAN is behind R2.,"show ip route 10.20.30.0
+% Network not in table
+
+show ip route connected
+C 192.168.10.0/24 is directly connected
+C 10.0.0.0/30 is directly connected",R1 has no route to the remote server network.,Layer 3,Routing table and static routes,High
+CASE-017,Routing,The route to a remote network exists but traffic is sent to the wrong next hop.,R1 should reach 10.50.0.0/16 through R2 at 10.0.0.2.,"show ip route 10.50.0.0
+S 10.50.0.0/16 [1/0] via 10.0.0.3
+
+show cdp neighbors
+R2 GigabitEthernet0/1 10.0.0.2",The static route points to an incorrect next-hop address.,Layer 3,Static route next hop,High
+CASE-018,Routing,Inter-VLAN connectivity works one way but return traffic fails.,R1 routes VLAN 10 and VLAN 20. Remote R2 connects to a management subnet 172.16.1.0/24.,"R1: show ip route 172.16.1.0
+% Network not in table
+
+R2: show ip route 192.168.20.0
+C 192.168.20.0/24 is directly connected","R1 lacks a return route to the remote subnet, causing asymmetric routing.",Layer 3,Return path routing,High
+CASE-019,Routing,OSPF neighbors are up but the expected remote network is not installed in the routing table.,R1 and R2 form an OSPF adjacency over 10.0.0.0/30. R2 advertises 192.168.50.0/24.,"show ip ospf neighbor
+Neighbor ID 2.2.2.2 State FULL
+
+show ip ospf database
+Network 192.168.50.0 present
+
+show ip route 192.168.50.0
+% Network not in table","The route is present in the OSPF database but is not being installed, indicating a routing-process/interface or route-selection issue requiring further inspection.",Layer 3,OSPF route installation,High
+CASE-020,Routing,"Default route exists on the edge router, but internet traffic is dropped upstream.",R1 forwards internet traffic to ISP next hop 203.0.113.1.,"show ip route 0.0.0.0
+S* 0.0.0.0/0 [1/0] via 203.0.113.2
+
+ping 203.0.113.1 source 203.0.113.2
+Success rate 0 percent",The configured default route points to an unreachable or incorrect upstream next hop.,Layer 3,Default route and next-hop reachability,Critical
+CASE-021,ACL,Users in VLAN 10 can reach the web server but cannot reach the SSH management server.,ACL should permit SSH from the admin subnet 192.168.10.0/24.,"show access-lists
+Extended IP access list USER-FILTER
+10 permit tcp 192.168.20.0 0.0.0.255 host 10.0.0.10 eq 22
+20 permit ip any any",The ACL permits SSH from the wrong source subnet and does not permit the intended admin subnet.,Layer 4,ACL source matching,High
+CASE-022,ACL,All traffic from a subnet is blocked even though a permit statement appears later in the ACL.,ACL is applied inbound on R1 Gi0/0.10 for users in 192.168.10.0/24.,"show access-lists USER-FILTER
+10 deny ip 192.168.10.0 0.0.0.255 any
+20 permit ip any any
+
+show run interface gi0/0.10
+ip access-group USER-FILTER in","The explicit deny statement is evaluated before the later permit, so all user traffic is blocked.",Layer 3,ACL order and implicit processing,Critical
+CASE-023,ACL,"Ping fails between VLAN 10 and VLAN 20, but both VLANs can access the internet.",Inter-VLAN ACL should permit ICMP between 192.168.10.0/24 and 192.168.20.0/24.,"show access-lists INTERVLAN
+10 deny icmp 192.168.10.0 0.0.0.255 192.168.20.0 0.0.0.255
+20 permit ip any any",The ACL explicitly blocks ICMP from VLAN 10 to VLAN 20.,Layer 3,ICMP filtering with ACLs,Medium
+CASE-024,ACL,"The new web server is unreachable from the internet, although NAT and routing appear correct.","Public users should reach 203.0.113.10:443, which maps to the internal server.","show access-lists OUTSIDE-IN
+10 deny tcp any host 10.0.0.10 eq 443
+20 permit tcp any any eq 80
+30 permit ip any any",The outside ACL denies HTTPS traffic to the internal web server before permitting other traffic.,Layer 4,Inbound ACL service filtering,High
+CASE-025,NAT,Inside users can reach the router but cannot access internet destinations.,Inside subnet is 192.168.10.0/24. R1 Gi0/0 is inside and Gi0/1 is outside.,"show ip nat translations
+Pro Inside global Inside local Outside local Outside global
+<no entries>
+
+show run | include ip nat
+ip nat inside source list 10 interface Gi0/1 overload","NAT is configured with an ACL reference that may not match the inside subnet; the NAT table has no translations, so the source traffic is not being translated.",Layer 3,PAT/NAT overload and match ACL,High
+CASE-026,NAT,Port-forwarded web service is unreachable from the internet.,"Internet clients should reach 203.0.113.20:80, forwarded to internal server 192.168.10.20:80.","show running-config | include ip nat inside source static
+ip nat inside source static tcp 192.168.10.20 8080 203.0.113.20 80
+",The static port-forward maps internal port 8080 instead of the server's listening port 80.,Layer 4,Static PAT port translation,High
+CASE-027,NAT,"After adding a second WAN link, internet access uses the wrong public interface and fails.",Primary WAN is Gi0/1. New WAN is Gi0/2. NAT should use the primary WAN interface.,"show running-config | include ip nat inside source
+ip nat inside source list 10 interface Gi0/2 overload
+show ip interface brief
+Gi0/1 203.0.113.2 up up
+Gi0/2 198.51.100.2 up up",PAT is translating traffic to the secondary WAN interface instead of the intended primary interface.,Layer 3,PAT outside interface selection,High
+CASE-028,Wireless,Guest Wi-Fi clients associate successfully but cannot reach the internet.,AP connects to SW1 on Fa0/24. Guest SSID maps to VLAN 60. Gateway is 192.168.60.1.,"show vlan brief
+60 GUEST active
+
+show interfaces trunk
+Gi0/1 trunking
+Vlans allowed: 10,20,30
+
+show wireless client summary
+Guest-01 associated","The guest VLAN is not permitted on the switch trunk, so the wireless clients cannot reach their gateway.",Layer 2,Wireless VLAN mapping and trunking,High
+CASE-029,Wireless,Corporate Wi-Fi clients connect to the guest network and receive guest IP addresses.,Corporate SSID should map to VLAN 10; guest SSID should map to VLAN 60.,"show wlan summary
+Corporate SSID VLAN 60
+Guest SSID VLAN 60","The corporate SSID is mapped to the wrong VLAN, placing corporate clients in the guest network.",Layer 2,SSID-to-VLAN mapping,Critical
+CASE-030,Wireless,Wi-Fi clients frequently disconnect even though the AP remains reachable.,AP is configured for 2.4 GHz in a crowded office environment.,"show wireless stats
+Radio 2.4GHz channel 6
+Channel utilization 94 percent
+Retries 38 percent","High RF channel utilization is causing interference and retransmissions, degrading wireless stability.",Layer 1,Wireless RF interference and channel utilization,Medium
