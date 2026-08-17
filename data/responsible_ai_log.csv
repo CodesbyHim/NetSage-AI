@@ -1,6 +1,0 @@
-case_id,ai_initial_diagnosis,human_decision,corrected_diagnosis,correction_reason
-CASE-002,ACL may be blocking traffic,Edited,Missing route to 192.168.20.0/24,AI considered ACL without sufficient ACL evidence; routing evidence showed the destination route was missing.
-CASE-007,DHCP server unavailable,Edited,DHCP pool has an incorrect default gateway,The DHCP pool was reachable but was configured with a gateway outside the client subnet.
-CASE-014,VLAN trunk failure,Rejected,Missing Layer 3 route,The trunk was operational; the actual fault was absence of a route to the destination network.
-CASE-021,NAT configuration error,Edited,ACL does not permit the inside subnet for NAT,Translation failure was caused by the NAT ACL not matching the inside source network.
-CASE-027,Wireless authentication failure,Edited,Incorrect wireless VLAN mapping,The wireless client authenticated successfully but was placed into the wrong VLAN.

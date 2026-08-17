@@ -1,0 +1,26 @@
+NetSage AI - Deterministic Rule Checker
+=======================================
+
+Case: CASE-001
+
+Input:
+Cisco router/switch show output supplied in data/cases.csv
+
+Detected findings:
+
+[FAIL] gateway_mismatch
+Gateway 192.168.20.1 is outside the host subnet 192.168.10.0/24.
+
+[FAIL] missing_vlan
+VLAN 20 is not present.
+
+[FAIL] missing_route
+No route found for 192.168.20.0/24.
+
+Purpose:
+The deterministic rule checker identifies high-confidence configuration
+anomalies before the AI diagnosis stage.
+
+Important:
+Rule-checker findings are supporting evidence only. Human review is
+required before applying any network configuration change.

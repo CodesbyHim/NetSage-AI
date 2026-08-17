@@ -21,21 +21,54 @@ from collections import Counter
 from typing import Any
 
 
-def check_duplicate_ips(config: str) -> list[dict[str, Any]]:
-    """Detect duplicate IPv4 addresses in configuration text."""
-    ip_pattern = r"\b(?:\d{1,3}\.){3}\d{1,3}\b"
-    ips = re.findall(ip_pattern, config)
+def check_duplicate_ips(text: str) -> list[dict]:
+    """
+    Detect possible duplicate host IP addresses.
 
-    counts = Counter(ips)
+    Only considers IP addresses assigned to interfaces/hosts.
+    Generic addresses such as 0.0.0.0, broadcast addresses,
+    network addresses, DNS server addresses, and repeated
+    references in command output are not treated as duplicates.
+    """
+
     findings = []
 
+    # Look specifically for interface-style IP assignments.
+    patterns = [
+        r"(?:Internet address is|IP address|IP-Address)\s+"
+        r"(\d{1,3}(?:\.\d{1,3}){3})",
+
+        r"(?:interface|Interface)[^\n]*?"
+        r"(?:ip address|IP-Address)\s+"
+        r"(\d{1,3}(?:\.\d{1,3}){3})",
+    ]
+
+    ips = []
+
+    for pattern in patterns:
+        ips.extend(re.findall(pattern, text, re.IGNORECASE))
+
+    counts = Counter(ips)
+
+    ignored = {
+        "0.0.0.0",
+        "255.255.255.255",
+    }
+
     for ip, count in counts.items():
+
+        if ip in ignored:
+            continue
+
         if count > 1:
             findings.append(
                 {
                     "check": "duplicate_ip",
                     "status": "FAIL",
-                    "message": f"IP address {ip} appears {count} times.",
+                    "message": (
+                        f"Possible duplicate host/interface IP "
+                        f"address {ip} detected."
+                    ),
                     "evidence": ip,
                 }
             )

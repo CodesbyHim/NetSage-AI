@@ -1,0 +1,9 @@
+issue_type,case_count
+Routing,5
+ACL,4
+DHCP,4
+Gateway,4
+VLAN,4
+DNS,3
+NAT,3
+Wireless,3

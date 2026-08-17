@@ -1,0 +1,7 @@
+case_id,ai_decision,human_decision,correction_reason,final_diagnosis
+CASE-004,Incorrect/duplicate IP-related diagnosis,Edited,Repeated IP reference was falsely treated as duplicate addressing.,VLAN 40 router subinterface lacks 802.1Q encapsulation for VLAN 40.
+CASE-013,Duplicate IP address causing DNS resolution failure,Edited,"Repeated 8.8.8.8 was a DNS server reference, not duplicate host addressing.",Client is configured to use an unreachable or incorrect DNS server.
+CASE-014,Duplicate IP address in DNS resolver cache/configuration,Edited,"Repeated 8.8.8.8 was a DNS server reference, not duplicate host addressing.",Client is querying a public DNS server that does not contain the internal zone.
+CASE-017,Duplicate IP address causing routing issue,Edited,"Repeated 10.50.0.0 was a network-address reference, not duplicate addressing.",Static route points to an incorrect next-hop address.
+CASE-019,Duplicate IP address causing OSPF route installation issue,Edited,"Repeated 192.168.50.0 was a network-address reference, not duplicate addressing.",OSPF route is present in the database but is not installed; further inspection is required.
+CASE-020,Duplicate IP address causing routing issues,Edited,0.0.0.0 and repeated upstream references were incorrectly treated as duplicate IPs.,Default route points to an unreachable or incorrect upstream next hop.
